@@ -1,11 +1,9 @@
 (() => {
   'use strict';
-  const siteRoot = new URL('.', document.currentScript.src);
   if (window.self !== window.top) document.body.classList.add('embedded');
   const menuButton = document.querySelector('.menu-toggle');
   const menu = document.getElementById('mobile-menu');
   const closeMenu = () => {
-    if (!menu || !menuButton) return;
     menu.classList.remove('is-open');
     menuButton.setAttribute('aria-expanded', 'false');
     menuButton.setAttribute('aria-label', 'Menu openen');
@@ -16,13 +14,6 @@
     menuButton.setAttribute('aria-expanded', String(open));
     menuButton.setAttribute('aria-label', open ? 'Menu sluiten' : 'Menu openen');
   });
-  menu?.addEventListener('click', (event) => {
-    if (event.target.closest('a')) closeMenu();
-  });
-  document.addEventListener('click', (event) => {
-    if (menu?.classList.contains('is-open') && !menu.contains(event.target) && !menuButton.contains(event.target)) closeMenu();
-  });
-  window.addEventListener('pageshow', closeMenu);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu?.classList.contains('is-open')) {
       closeMenu();
@@ -85,7 +76,7 @@
     matches.slice(0, 12).forEach((item) => {
       const a = document.createElement('a');
       a.className = 'search-result';
-      a.href = new URL(item.path.slice(1), siteRoot).href;
+      a.href = '/vlp-roosendaal' + item.path;
       const strong = document.createElement('strong');
       strong.textContent = item.title;
       const span = document.createElement('span');
@@ -96,14 +87,13 @@
   };
   document.querySelectorAll('.search-open').forEach((button) => button.addEventListener('click', async () => {
     openingButton = button;
-    closeMenu();
     dialog.showModal();
     input.value = '';
     input.focus();
     if (!searchIndex) {
       status('Zoekfunctie laden…');
       try {
-        const response = await fetch(new URL('search-index.json', siteRoot));
+        const response = await fetch('/vlp-roosendaal/search-index.json');
         if (!response.ok) throw new Error('Search index unavailable');
         searchIndex = await response.json();
       } catch {

@@ -1,7 +1,5 @@
 (() => {
   'use strict';
-  const siteRoot = new URL('.', document.currentScript.src);
-  const assetUrl = (path) => new URL(path.replace(/^\//, ''), siteRoot).href;
   const reader = document.getElementById('program-reader');
   if (!reader) return;
   const host = document.getElementById('book-host');
@@ -32,17 +30,13 @@
   let zoomPage = 1;
   let zoom = 1;
   let lastZoomButton;
-  const pageFromUrl = () => {
-    const raw = new URLSearchParams(location.search).get('pagina') || '1';
-    const page = /^\d+$/.test(raw) ? Number(raw) : 1;
-    return Math.max(0, Math.min(manifest.count - 1, page - 1));
-  };
+  const pageFromUrl = () => Math.max(0, Math.min(37, (Number(new URLSearchParams(location.search).get('pagina')) || 1) - 1));
   const pagesVisible = () => {
     if (!book || book.getOrientation() === 'portrait' || current === 0 || current === manifest.count - 1) return [current + 1];
     return [current + 1, Math.min(current + 2, manifest.count)];
   };
   const sync = () => {
-    if (!ready || !book || !manifest) return;
+    if (!book || !manifest) return;
     current = book.getCurrentPageIndex();
     const visible = pagesVisible();
     const portrait = book.getOrientation() === 'portrait';
@@ -166,14 +160,12 @@
       event.preventDefault(); changeZoomPage(event.key === 'ArrowRight' ? 1 : -1);
     }
   });
-  window.addEventListener('popstate', () => { if (ready) goTo(pageFromUrl() + 1); });
+  window.addEventListener('popstate', () => goTo(pageFromUrl() + 1));
   const initialise = async () => {
     try {
-      const response = await fetch(assetUrl('assets/programma/pages.json'));
+      const response = await fetch('/vlp-roosendaal/assets/programma/pages.json');
       if (!response.ok) throw new Error('Document unavailable');
       manifest = await response.json();
-      manifest.pdf = assetUrl(manifest.pdf);
-      manifest.pages.forEach((page) => { page.src = assetUrl(page.src); });
       if (!window.St?.PageFlip) throw new Error('Reader unavailable');
       book = new St.PageFlip(host, { width: 420, height: 594, size: 'stretch', minWidth: 280, maxWidth: 520, minHeight: 150, maxHeight: 735, startPage: pageFromUrl(), autoSize: true, usePortrait: true, showCover: true, drawShadow: true, maxShadowOpacity: .3, flippingTime: 800, mobileScrollSupport: true, showPageCorners: !reducedMotion.matches, useMouseEvents: !reducedMotion.matches });
       book.on('flip', sync);
